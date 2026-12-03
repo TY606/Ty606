@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知询 · 智能客服工作台</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@500;600&display=swap">
+<style>
+:root{
+  --ink:#16262C;--ink2:#3C4F55;--ink3:#587076;--muted:#82928F;--faint:#A6B4B1;
+  --line:#E6E9E3;--line2:#F0F2ED;--bg:#F6F7F3;--card:#FFFFFF;
+  --accent:#0F5C63;--accent2:#0B4A50;--accent-soft:#EAF3F1;--accent-line:#C7DFDB;
+  --gold:#A9763F;--gold-soft:#FBF3E8;
+  --ok:#2F7A50;--ok-soft:#EAF5EE;
+  --warn:#9A5B22;--warn-soft:#FBF0E2;
+  --danger:#A03E33;--danger-soft:#FBEDEA;
+  --shadow-xs:0 1px 1px rgba(22,38,44,.03);
+  --shadow-sm:0 1px 2px rgba(22,38,44,.04),0 2px 8px rgba(22,38,44,.04);
+  --shadow-md:0 2px 6px rgba(22,38,44,.05),0 12px 28px rgba(22,38,44,.06);
+  --r-sm:6px;--r-md:10px;--r-lg:14px;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:13.5px;line-height:1.65;-webkit-font-smoothing:antialiased;
+  font-feature-settings:"tnum";
+}
+button,input,select,textarea{font-family:inherit;color:inherit;}
+button{cursor:pointer;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:#D8DDD6;border-radius:4px;}
+::-webkit-scrollbar-thumb:hover{background:#C4CCC3;}
+::-webkit-scrollbar-track{background:transparent;}
+
+/* ================= 顶栏 ================= */
+header{
+  height:58px;display:flex;align-items:center;gap:26px;padding:0 22px;
+  background:rgba(255,255,255,.92);backdrop-filter:saturate(1.2) blur(8px);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:60;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{
+  width:30px;height:30px;border-radius:9px;color:#fff;display:flex;align-items:center;justify-content:center;
+  font-family:"Noto Serif SC",serif;font-size:15px;font-weight:600;letter-spacing:.02em;
+  background:linear-gradient(140deg,#13646B 0%,#0D4E55 55%,#0A4147 100%);
+  box-shadow:0 2px 6px rgba(13,78,85,.28);
+}
+.logo-name{font-size:15px;font-weight:500;letter-spacing:.01em;}
+.logo-name small{font-size:11px;color:var(--muted);font-weight:400;margin-left:7px;letter-spacing:0;}
+.logo-sub{
+  font-size:11px;color:var(--ink3);background:#F3F5F1;border:1px solid var(--line);
+  padding:2px 9px;border-radius:20px;margin-left:2px;
+}
+nav{display:flex;align-items:center;gap:2px;height:100%;}
+nav button{
+  position:relative;height:100%;border:0;background:transparent;color:var(--ink3);
+  font-size:13px;padding:0 13px;letter-spacing:.01em;
+}
+nav button:hover{color:var(--ink);}
+nav button.on{color:var(--accent);font-weight:500;}
+nav button.on::after{
+  content:"";position:absolute;left:13px;right:13px;bottom:-1px;height:2px;background:var(--accent);border-radius:2px 2px 0 0;
+}
+.hstatus{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--ink3);}
+.hstatus .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(47,122,80,.12);}
+.hstatus .sep{width:1px;height:14px;background:var(--line);}
+
+/* ================= 视图框架 ================= */
+.view{display:none;}
+.view.on{display:grid;}
+#view-desk{grid-template-columns:236px minmax(0,1fr) 376px;height:calc(100vh - 58px);}
+#view-kb,#view-dash,#view-tickets{grid-template-columns:minmax(0,1fr);height:calc(100vh - 58px);overflow:auto;}
+
+/* ================= 左：会话 ================= */
+.col-sessions{background:#FCFDFB;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;}
+.col-head{display:flex;align-items:center;gap:8px;padding:13px 14px 11px;border-bottom:1px solid var(--line2);}
+.col-head .t{font-size:12px;font-weight:500;letter-spacing:.03em;color:var(--ink2);}
+.col-head .cnt{font-size:10.5px;color:var(--faint);}
+.new-btn{
+  margin-left:auto;border:1px solid var(--accent-line);background:#fff;color:var(--accent);
+  font-size:11.5px;padding:3px 10px;border-radius:var(--r-sm);display:flex;align-items:center;gap:4px;
+}
+.new-btn:hover{background:var(--accent-soft);border-color:var(--accent);}
+.sessions{flex:1;overflow-y:auto;padding:8px 8px 14px;}
+.session{
+  display:block;width:100%;text-align:left;border:1px solid transparent;background:transparent;
+  border-radius:var(--r-md);padding:9px 10px 8px 12px;margin-bottom:3px;position:relative;
+  transition:background .15s,border-color .15s;
+}
+.session::before{
+  content:"";position:absolute;left:4px;top:12px;bottom:12px;width:2px;border-radius:2px;background:transparent;
+}
+.session:hover{background:#F5F8F4;}
+.session.on{background:#fff;border-color:var(--line);box-shadow:var(--shadow-sm);}
+.session.on::before{background:var(--accent);}
+.session .nm{font-size:12.5px;color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.session .meta{font-size:10.5px;color:var(--faint);margin-top:3px;display:flex;align-items:center;gap:6px;}
+.session .meta em{font-style:normal;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.session .tagx{font-size:9.5px;padding:0 5px;border-radius:3px;background:var(--ok-soft);color:var(--ok);flex:0 0 auto;}
+.session .tagx.warn{background:var(--warn-soft);color:var(--warn);}
+
+/* ================= 中：对话 ================= */
+.col-chat{display:flex;flex-direction:column;min-height:0;background:#fff;}
+.chat-head{display:flex;align-items:center;gap:11px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff;}
+.avatar{
+  width:32px;height:32px;border-radius:50%;background:linear-gradient(150deg,#EAF3F1,#D8E9E6);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-family:"Noto Serif SC",serif;font-size:13px;font-weight:600;
+  border:1px solid #D3E6E3;
+}
+.chat-head .nm{font-size:13.5px;font-weight:500;}
+.chat-head .st{font-size:11px;color:var(--muted);margin-top:1px;}
+.chat-head .st b{color:var(--ok);font-weight:500;}
+.chat-head .tools{margin-left:auto;display:flex;gap:7px;}
+.ghost-btn{
+  border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);font-size:11.5px;color:var(--ink3);
+  padding:5px 10px;line-height:1.4;
+}
+.ghost-btn:hover{color:var(--accent);border-color:var(--accent-line);background:#FBFDFC;}
+
+.chat-box{flex:1;overflow-y:auto;padding:20px 24px 8px;}
+.msg{display:flex;gap:9px;margin-bottom:16px;align-items:flex-start;animation:rise .18s ease-out;}
+@keyframes rise{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+.msg.user{justify-content:flex-end;}
+.mini-av{
+  width:26px;height:26px;border-radius:50%;background:#EFF5F2;color:var(--accent);border:1px solid #DDECE7;
+  display:flex;align-items:center;justify-content:center;font-family:"Noto Serif SC",serif;font-size:11px;flex:0 0 auto;
+}
+.msg-body{max-width:76%;min-width:0;}
+.bubble{
+  padding:10px 14px;border-radius:var(--r-md);font-size:13px;line-height:1.85;white-space:pre-wrap;word-break:break-word;
+}
+.bubble.bot{background:#FBFCFA;border:1px solid var(--line);color:#25373D;border-top-left-radius:3px;}
+.bubble.user{background:var(--accent);color:#fff;border-top-right-radius:3px;box-shadow:0 2px 8px rgba(15,92,99,.16);}
+.msg-foot{display:flex;align-items:center;gap:8px;margin-top:5px;}
+.msg-foot .tm{font-size:10px;color:var(--faint);}
+.msg-foot .act{
+  border:0;background:transparent;color:var(--faint);font-size:10.5px;padding:0 2px;
+  opacity:0;transition:opacity .15s;
+}
+.msg:hover .msg-foot .act{opacity:1;}
+.msg-foot .act:hover{color:var(--accent);}
+.msg.user .msg-foot{justify-content:flex-end;}
+
+.cite-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.cite{
+  font-size:10px;color:var(--accent);background:#F4F9F7;border:1px solid var(--accent-line);
+  padding:2px 8px;border-radius:4px;line-height:1.5;
+}
+.tool-card{
+  background:#fff;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r-sm);
+  padding:9px 13px 10px;margin-bottom:9px;font-size:11.5px;max-width:100%;
+}
+.tool-card .th{color:var(--accent);font-weight:500;font-size:11px;letter-spacing:.02em;margin-bottom:5px;display:flex;align-items:center;gap:5px;}
+.tool-card .kv{color:var(--ink3);line-height:1.8;font-size:11px;display:flex;gap:9px;align-items:baseline;}
+.tool-card .kv i{font-style:normal;color:var(--faint);flex:0 0 24px;font-size:10.5px;}
+.tool-card .kv b{color:#23373D;font-weight:500;}
+.handoff{
+  background:var(--warn-soft);border:1px solid #F0DEC8;border-left:3px solid var(--warn);border-radius:var(--r-sm);
+  padding:9px 13px;margin-bottom:9px;font-size:11.5px;color:#75441B;max-width:100%;
+}
+.handoff b{color:var(--warn);font-weight:500;}
+
+.composer{border-top:1px solid var(--line);background:#fff;padding:10px 18px 14px;}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px;}
+.quick button{
+  border:1px solid var(--line2);background:#FAFBF8;border-radius:20px;font-size:11px;color:var(--ink3);
+  padding:3px 11px;transition:all .15s;
+}
+.quick button:hover{color:var(--accent);border-color:var(--accent-line);background:#fff;}
+.input-row{display:flex;gap:9px;align-items:center;}
+.input-wrap{flex:1;position:relative;display:flex;align-items:center;}
+.input-wrap svg{position:absolute;left:12px;width:15px;height:15px;stroke:var(--faint);pointer-events:none;}
+.input-row input{
+  width:100%;border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px 10px 34px;
+  font-size:13px;outline:none;background:#FCFDFB;transition:border-color .15s,box-shadow .15s;
+}
+.input-row input::placeholder{color:var(--faint);}
+.input-row input:focus{border-color:var(--accent-line);background:#fff;box-shadow:0 0 0 3px rgba(15,92,99,.07);}
+.send{
+  border:0;background:var(--accent);color:#fff;border-radius:var(--r-md);font-size:12.5px;height:38px;
+  padding:0 18px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(15,92,99,.2);
+}
+.send:hover{background:var(--accent2);}
+.send svg{width:13px;height:13px;stroke:#fff;fill:none;}
+
+/* ================= 右：溯源 ================= */
+.col-trace{background:#FAFBF8;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;}
+.trace-body{flex:1;overflow-y:auto;padding:16px 18px 28px;font-size:12px;}
+.trace-sec{margin-bottom:18px;}
+.trace-sec h4{
+  font-size:10px;letter-spacing:.14em;color:var(--faint);font-weight:500;margin:0 0 8px;
+  text-transform:uppercase;display:flex;align-items:center;gap:8px;
+}
+.trace-sec h4::after{content:"";flex:1;height:1px;background:var(--line);}
+.summary{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:11px 13px;}
+.summary .row{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;line-height:1.9;color:var(--ink3);}
+.summary .row b{color:var(--ink);font-weight:500;}
+.pill{display:inline-block;font-size:10px;padding:1px 8px;border-radius:20px;background:#F1F4F0;border:1px solid var(--line);color:var(--ink3);}
+.pill.acc{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);}
+.pill.warn{background:var(--warn-soft);border-color:#F0DEC8;color:var(--warn);}
+.trace-item{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:9px 11px;margin-bottom:8px;}
+.trace-item .h{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;align-items:baseline;}
+.trace-item .h .ttl{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.trace-item .h .id{font-size:9.5px;color:var(--faint);font-family:ui-monospace,monospace;margin-right:5px;}
+.score{color:var(--accent);font-family:ui-monospace,monospace;font-size:11px;flex:0 0 auto;}
+.bar{height:3px;background:#EFF2EC;border-radius:2px;margin-top:6px;overflow:hidden;}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2B8A87,var(--accent));border-radius:2px;}
+.trace-item .txt{font-size:10.5px;color:var(--muted);line-height:1.65;margin-top:5px;}
+.empty{color:var(--muted);font-size:11.5px;line-height:1.8;padding:6px 0;}
+.fb{border:1px solid var(--line);background:#fff;border-radius:var(--r-md);padding:10px 13px;margin-top:12px;display:flex;align-items:center;gap:8px;}
+.fb span{font-size:11px;color:var(--ink3);flex:1;}
+.fb button{border:1px solid var(--line);background:#fff;border-radius:5px;font-size:11px;padding:3px 9px;color:var(--ink3);}
+.fb button:hover{border-color:var(--accent-line);color:var(--accent);}
+.fb button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+
+/* ================= 页面通用 ================= */
+.page{max-width:1200px;margin:0 auto;padding:30px 26px 70px;width:100%;}
+.page-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:20px;}
+.page-head h1{font-family:"Noto Serif SC",serif;font-size:24px;margin:0;font-weight:600;letter-spacing:.01em;}
+.page-head .sub{font-size:11.5px;color:var(--muted);margin-bottom:3px;letter-spacing:.02em;}
+.page-head .right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);}
+.pad{padding:18px 20px;}
+
+/* 看板 */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px;}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px 15px;box-shadow:var(--shadow-xs);position:relative;overflow:hidden;}
+.kpi::after{content:"";position:absolute;right:-18px;top:-18px;width:56px;height:56px;border-radius:50%;background:#F4F7F2;}
+.kpi .l{font-size:10.5px;color:var(--muted);letter-spacing:.06em;position:relative;z-index:1;}
+.kpi .v{font-family:"Noto Serif SC",serif;font-size:30px;color:var(--ink);line-height:1.5;position:relative;z-index:1;}
+.kpi .v small{font-family:"Noto Sans SC",sans-serif;font-size:11.5px;color:var(--muted);margin-left:3px;}
+.kpi .f{font-size:10.5px;color:var(--faint);position:relative;z-index:1;}
+.dash-grid{display:grid;grid-template-columns:1.1fr 1fr .9fr;gap:14px;}
+.dash-grid .card h3,.dash-card h3{font-size:12.5px;margin:0 0 14px;font-weight:500;color:var(--ink2);letter-spacing:.02em;display:flex;align-items:center;gap:8px;}
+.dash-grid .card h3::before,.dash-card h3::before{content:"";width:3px;height:12px;background:var(--accent);border-radius:2px;}
+.rank-item{display:flex;align-items:baseline;gap:9px;font-size:11.5px;margin-bottom:3px;}
+.rank-item .n{color:var(--faint);font-family:ui-monospace,monospace;font-size:10px;width:14px;flex:0 0 auto;}
+.rank-item .nm{flex:1;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rank-item .c{color:var(--accent);font-family:ui-monospace,monospace;font-size:11px;}
+.rank-bar{height:3px;background:#EFF2EC;border-radius:2px;margin:0 0 11px 23px;}
+.rank-bar i{display:block;height:100%;background:linear-gradient(90deg,#9FCBC4,#4E918C);border-radius:2px;}
+.q-list{font-size:11.5px;color:var(--ink2);}
+.q-item{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line2);}
+.q-item:last-child{border-bottom:0;}
+.q-item span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.q-item span:last-child{color:var(--faint);font-size:10.5px;white-space:nowrap;}
+
+/* 知识库 */
+.kb-tools{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;}
+.kb-tools .search{position:relative;display:flex;align-items:center;}
+.kb-tools .search svg{position:absolute;left:10px;width:14px;height:14px;stroke:var(--faint);}
+.kb-tools input{
+  border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 11px 7px 31px;font-size:12px;
+  outline:none;width:250px;background:#fff;
+}
+.kb-tools input:focus{border-color:var(--accent-line);}
+.kb-tools select{border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 10px;font-size:12px;outline:none;background:#fff;color:var(--ink2);}
+.kb-tools .sp{flex:1;}
+.primary{
+  border:0;background:var(--accent);color:#fff;border-radius:var(--r-sm);font-size:12px;padding:7px 15px;
+  display:flex;align-items:center;gap:5px;box-shadow:0 1px 4px rgba(15,92,99,.18);
+}
+.primary:hover{background:var(--accent2);}
+table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;}
+thead th{
+  position:sticky;top:0;z-index:5;background:#F4F6F1;text-align:left;font-weight:500;color:var(--ink2);
+  padding:10px 14px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.05em;
+}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--line2);color:var(--ink2);vertical-align:top;line-height:1.75;}
+tbody tr:hover{background:#FBFCF9;}
+.tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;white-space:nowrap;border:1px solid;}
+.tag.c0{background:#F1F6F4;color:#2F6A5A;border-color:#DAE8E1;}
+.tag.c1{background:#F5F4EF;color:#77663C;border-color:#E7E2D3;}
+.tag.c2{background:#F1F3F7;color:#3F5B7F;border-color:#DDE3EC;}
+.tag.c3{background:#F8F2F1;color:#8A5142;border-color:#EBDCD7;}
+.tag.c4{background:#F4F2F7;color:#5B4A78;border-color:#E3DCEC;}
+.row-btn{border:0;background:transparent;color:var(--faint);font-size:11px;padding:2px 6px;white-space:nowrap;border-radius:4px;}
+.row-btn:hover{color:var(--danger);background:var(--danger-soft);}
+.row-btn.go:hover{color:var(--accent);background:var(--accent-soft);}
+.mono{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);}
+
+/* 知识库移动列表 */
+.kb-mobile{display:none;}
+.kb-item{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:12px 13px;margin-bottom:9px;}
+.kb-item .top{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.kb-item .top .tag{flex:0 0 auto;}
+.kb-item .top .nm{font-size:12.5px;font-weight:500;color:var(--ink);flex:1;min-width:0;}
+.kb-item .txt{font-size:11.5px;color:var(--ink3);line-height:1.75;}
+.kb-item .bot{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:10.5px;color:var(--faint);}
+.kb-item .bot .acts{margin-left:auto;display:flex;gap:6px;}
+.kb-item .bot .acts button{border:1px solid var(--line);background:#fff;border-radius:4px;font-size:10.5px;padding:2px 8px;color:var(--ink3);}
+.kb-item .bot .acts button:hover{color:var(--accent);border-color:var(--accent-line);}
+
+/* 工单 */
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;}
+.tk-stat{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 18px;}
+.tk-stat .l{font-size:10.5px;color:var(--muted);letter-spacing:.05em;}
+.tk-stat .v{font-family:"Noto Serif SC",serif;font-size:24px;line-height:1.6;}
+.stag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid;white-space:nowrap;}
+.stag.open{background:var(--warn-soft);color:var(--warn);border-color:#F0DEC8;}
+.stag.done{background:var(--ok-soft);color:var(--ok);border-color:#D2E9DC;}
+.stag.urgent{background:var(--danger-soft);color:var(--danger);border-color:#F0D3CC;}
+.filters{display:flex;gap:6px;margin-bottom:12px;}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:20px;font-size:11.5px;padding:4px 13px;color:var(--ink3);}
+.filters button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(18,32,38,.36);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:100;}
+.mask.on{display:flex;}
+.modal{background:#fff;border-radius:var(--r-lg);width:580px;max-width:92vw;max-height:88vh;overflow:auto;padding:22px 24px;box-shadow:var(--shadow-md);}
+.modal h3{font-size:15px;margin:0 0 16px;font-weight:500;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px;letter-spacing:.03em;}
+.field input,.field select,.field textarea{
+  width:100%;border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 12px;font-size:12.5px;outline:none;background:#fff;
+}
+.field input:focus,.field textarea:focus{border-color:var(--accent-line);}
+.field textarea{min-height:92px;resize:vertical;line-height:1.75;}
+.modal-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:18px;}
+.cancel{border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);font-size:12px;padding:7px 16px;color:var(--ink2);}
+.blank{text-align:center;padding:34px 10px;}
+.blank .ring{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;}
+.blank .ring svg{width:18px;height:18px;stroke:var(--faint);}
+.blank p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.8;}
+
+@media(max-width:1180px){
+  #view-desk{grid-template-columns:200px minmax(0,1fr) 330px;}
+  .kpis{grid-template-columns:repeat(3,1fr);}
+  .dash-grid{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:900px){
+  header{height:auto;padding:10px 13px 0;flex-wrap:wrap;gap:6px 12px;}
+  .logo-sub{display:none;}
+  .logo-name{font-size:14px;}
+  .logo-name small{display:none;}
+  nav{order:3;width:100%;height:40px;overflow-x:auto;gap:0;}
+  nav button{padding:0 12px;font-size:12.5px;height:38px;}
+  nav button.on::after{left:12px;right:12px;bottom:0;}
+  .hstatus{display:none;}
+  #view-desk{grid-template-columns:1fr;height:auto;}
+  .col-sessions{display:none;}
+  .col-trace{border-left:0;border-top:1px solid var(--line);max-height:400px;}
+  .col-chat{height:auto;}
+  .chat-box{height:auto;overflow:visible;padding:16px 14px 4px;}
+  .msg-body{max-width:84%;}
+  .bubble{font-size:13.5px;}
+  .composer{padding:8px 12px 12px;}
+  .quick{gap:5px;}
+  .page{padding:20px 15px 50px;}
+  .page-head{flex-wrap:wrap;gap:8px;}
+  .page-head h1{font-size:20px;}
+  .page-head .right{margin-left:0;width:100%;}
+  .kpis{grid-template-columns:1fr 1fr;gap:10px;}
+  .kpi .v{font-size:24px;}
+  .dash-grid,.tk-grid{grid-template-columns:1fr;}
+  .kb-tools input{width:100%;}
+  table{font-size:11.5px;}
+  thead th,tbody td{padding:8px 9px;}
+  .modal{padding:18px 16px;}
+  .card{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;}
+  .card table{min-width:640px;}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .dash-grid{grid-template-columns:minmax(0,1fr);}
+  .dash-grid>*,.tk-grid>*{min-width:0;}
+  .page{max-width:100%;}
+  .kb-table-wrap{display:none;}
+  .kb-mobile{display:block;}
+  .kpi .v{font-size:22px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">知</div>
+    <div class="logo-name">知询<small>智能客服控制台</small></div>
+    <div class="logo-sub">屿见家居 · 售后组</div>
+  </div>
+  <nav>
+    <button class="on" data-view="desk">工作台</button>
+    <button data-view="kb">知识库</button>
+    <button data-view="dash">数据看板</button>
+    <button data-view="tickets">工单</button>
+  </nav>
+  <div class="hstatus"><span class="dot"></span><span>在线 · 检索增强应答</span></div>
+</header>
+
+<!-- ===== 工作台 ===== -->
+<section class="view on" id="view-desk">
+  <aside class="col-sessions">
+    <div class="col-head">
+      <span class="t">会话</span>
+      <span class="cnt" id="sessCount">0</span>
+      <button class="new-btn" id="newSession">＋ 新建</button>
+    </div>
+    <div class="sessions" id="sessionList"></div>
+  </aside>
+
+  <section class="col-chat">
+    <div class="chat-head">
+      <div class="avatar">知</div>
+      <div>
+        <div class="nm">售后助手<span style="font-size:10px;color:var(--faint);margin-left:8px;font-weight:400">自动应答 · 人工兜底</span></div>
+        <div class="st"><b>服务中</b> · 知识库 <span id="kbNum">0</span> 条 · 阈值 0.16</div>
+      </div>
+      <div class="tools">
+        <button class="ghost-btn" id="clearChat">清空当前会话</button>
+      </div>
+    </div>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="composer">
+      <div class="quick" id="quick"></div>
+      <div class="input-row">
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M4 5.5h16v10H9l-4 3.5v-3.5H4z"/></svg>
+          <input id="userInput" type="text" placeholder="输入客户问题，或粘贴订单号查询物流" autocomplete="off">
+        </div>
+        <button class="send" id="sendBtn">
+          <svg viewBox="0 0 24 24" stroke-width="1.8"><path d="M4 12h15M13 6l6 6-6 6"/></svg>发送
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="col-trace">
+    <div class="col-head"><span class="t">链路溯源</span><span class="cnt">质检 / 调优用</span></div>
+    <div class="trace-body" id="traceBody">
+      <div class="empty">发送消息后，这里显示意图判定、查询改写、命中片段与相似度、工具调用与转人工记录。</div>
+    </div>
+    <div class="fb">
+      <span>这条回答是否解决了问题</span>
+      <button data-fb="up">有用</button>
+      <button data-fb="down">无用</button>
+    </div>
+  </aside>
+</section>
+
+<!-- ===== 知识库 ===== -->
+<section class="view" id="view-kb">
+  <div class="page">
+    <div class="page-head">
+      <h1>知识库</h1>
+      <div class="sub">条目直接参与检索，修改后立即生效</div>
+      <div class="right">
+        <button class="ghost-btn" id="resetKB">恢复默认</button>
+        <button class="primary" id="addKB">新增条目</button>
+      </div>
+    </div>
+    <div class="kb-tools">
+      <span class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="kbSearch" placeholder="搜索标题、内容或标签">
+      </span>
+      <select id="kbCat"><option value="">全部分类</option></select>
+      <div class="sp"></div>
+      <span class="mono" id="kbCount"></span>
+    </div>
+    <div id="kbMobile" class="kb-mobile"></div>
+    <div class="card kb-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:104px">分类</th>
+            <th style="width:200px">标题</th>
+            <th>内容</th>
+            <th style="width:74px">命中</th>
+            <th style="width:96px"></th>
+          </tr>
+        </thead>
+        <tbody id="kbBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 数据看板 ===== -->
+<section class="view" id="view-dash">
+  <div class="page">
+    <div class="page-head">
+      <h1>数据看板</h1>
+      <div class="sub">统计来自本机实际会话记录</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">会话总数</div><div class="v" id="kSess">0</div><div class="f" id="kToday">今日 0</div></div>
+      <div class="kpi"><div class="l">消息数</div><div class="v" id="kMsg">0</div><div class="f">用户与助手合计</div></div>
+      <div class="kpi"><div class="l">自助解决率</div><div class="v" id="kSelf">—</div><div class="f">未转人工会话占比</div></div>
+      <div class="kpi"><div class="l">转人工工单</div><div class="v" id="kTk">0</div><div class="f" id="kTkOpen">待处理 0</div></div>
+      <div class="kpi"><div class="l">客户满意度</div><div class="v" id="kFb">—</div><div class="f" id="kFbSub">有用 / 全部反馈</div></div>
+    </div>
+    <div class="dash-grid">
+      <div class="card pad">
+        <h3>知识命中排行</h3>
+        <div id="rankList"><div class="empty">还没有命中记录。</div></div>
+      </div>
+      <div class="card pad">
+        <h3>未命中问题</h3>
+        <div class="q-list" id="unmatchedList"><div class="empty">还没有未命中的提问。</div></div>
+      </div>
+      <div class="card pad">
+        <h3>意图分布</h3>
+        <div id="intentList"><div class="empty">还没有处理记录。</div></div>
+      </div>
+    </div>
+    <div class="card pad dash-card" style="margin-top:14px">
+      <h3>最近处理</h3>
+      <table>
+        <thead><tr><th style="width:132px">时间</th><th>客户问题</th><th style="width:92px">意图</th><th>命中首选</th><th style="width:66px">相似度</th><th style="width:76px">结果</th></tr></thead>
+        <tbody id="recentTraces"></tbody>
+      </table>
+    </div>
+    <div class="card pad dash-card" style="margin-top:14px">
+      <h3>最近工单</h3>
+      <table>
+        <thead><tr><th style="width:150px">工单号</th><th style="width:90px">类型</th><th>来源问题</th><th style="width:120px">时间</th><th style="width:70px">状态</th></tr></thead>
+        <tbody id="recentTickets"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 工单 ===== -->
+<section class="view" id="view-tickets">
+  <div class="page">
+    <div class="page-head">
+      <h1>工单</h1>
+      <div class="sub">智能体转人工时自动生成，携带对话上下文</div>
+      <div class="right"><button class="ghost-btn" id="exportTk">导出 CSV</button></div>
+    </div>
+    <div class="filters" id="tkFilters">
+      <button class="on" data-f="all">全部</button>
+      <button data-f="open">待处理</button>
+      <button data-f="done">已解决</button>
+      <button data-f="urgent">高优先级</button>
+    </div>
+    <div class="tk-grid">
+      <div class="tk-stat"><div class="l">待处理</div><div class="v" id="tkOpen">0</div></div>
+      <div class="tk-stat"><div class="l">已解决</div><div class="v" id="tkDone">0</div></div>
+      <div class="tk-stat"><div class="l">高优先级</div><div class="v" id="tkUrgent">0</div></div>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:150px">工单号</th>
+            <th style="width:96px">类型</th>
+            <th style="width:64px">优先级</th>
+            <th>来源问题</th>
+            <th style="width:120px">创建时间</th>
+            <th style="width:78px">状态</th>
+            <th style="width:70px"></th>
+          </tr>
+        </thead>
+        <tbody id="ticketBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 新增知识弹窗 -->
+<div class="mask" id="kbMask">
+  <div class="modal">
+    <h3>新增知识条目</h3>
+    <div class="field">
+      <label>分类</label>
+      <select id="fCat">
+        <option>售后政策</option><option>产品参数</option><option>物流时效</option><option>服务规则</option><option>常见问答</option>
+      </select>
+    </div>
+    <div class="field"><label>标题</label><input id="fTitle" placeholder="例如：30 天价保规则"></div>
+    <div class="field"><label>内容</label><textarea id="fText" placeholder="写结论与适用条件，一句话一个判断，避免一段里混多个条目"></textarea></div>
+    <div class="field"><label>标签（逗号分隔，用于提升召回）</label><input id="fTag" placeholder="价保,降价,补差价"></div>
+    <div class="modal-foot">
+      <button class="cancel" id="kbCancel">取消</button>
+      <button class="primary" id="kbSave">保存并生效</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   数据层
+   ========================================================= */
+var DEFAULT_KB = [
+  {id:'P1',cat:'售后政策',title:'7 天无理由退货条件',text:'签收 7 日内、商品未拆封、不影响二次销售，可以申请无理由退货。已拆封但未使用且配件齐全的，仍可按不影响二次销售判断。运费由买家承担。',tag:['退货','无理由','7天','退换']},
+  {id:'P2',cat:'售后政策',title:'15 天质量问题换新',text:'签收 15 日内出现非人为损坏的质量问题，可以申请换新，往返运费由商家承担。外观划痕需在签收 48 小时内反馈，超过时限按人为损坏处理。',tag:['换新','15天','质量问题','运费','划痕']},
+  {id:'P3',cat:'售后政策',title:'保修期限与范围',text:'整机保修 12 个月，保修期内非人为损坏免费维修。人为损坏、进液、自行拆机、外力挤压变形不在保修范围内。',tag:['保修','质保','12个月','维修']},
+  {id:'P4',cat:'售后政策',title:'运费承担规则',text:'质量问题导致的退换，往返运费由商家承担；非质量问题（不喜欢、尺寸不合、拍错颜色）的无理由退货，往返运费由买家承担。',tag:['运费','谁出','承担']},
+  {id:'P5',cat:'售后政策',title:'定制商品规则',text:'定制尺寸、开孔、改色、加长等定制类商品，不支持 7 天无理由退货；出现质量问题仍可按 15 天换新处理。',tag:['定制','开孔','改色','例外']},
+  {id:'P6',cat:'售后政策',title:'退款到账时间',text:'退款审核通过后原路退回，一般 1 至 3 个工作日到账；银行卡支付可能延长至 7 个工作日，以银行处理时间为准。',tag:['退款','到账','多久']},
+  {id:'P7',cat:'售后政策',title:'发票申请规则',text:'支持电子普通发票，下单后 30 天内可在订单页申请；增值税专用发票需提供公司名称、税号与开户信息。',tag:['发票','专票','开票']},
+  {id:'P8',cat:'售后政策',title:'拆封对退货的影响',text:'商品已拆封但未使用、配件与包装齐全，一般不影响二次销售的可以退；已组装使用、有使用痕迹的不支持无理由退货。',tag:['拆封','用过','退货']},
+  {id:'P9',cat:'售后政策',title:'安装服务范围',text:'岩板餐桌与沙发含免费上门安装，成都市区与大部分地级市可覆盖；偏远地区或需吊装、上楼搬运的，按实际情况另计费用。',tag:['安装','上门','费用']},
+  {id:'P10',cat:'售后政策',title:'价格与议价说明',text:'商品价格以官方页面展示为准，售后客服不参与议价，也不能承诺折扣或返现。需要优惠信息请咨询销售顾问。',tag:['便宜','优惠','议价','折扣','最低价']},
+  {id:'P11',cat:'售后政策',title:'超过退换期限还能退吗',text:'签收超过 15 天，无理由退货与换新都不再支持；非人为损坏的质量问题仍可走 12 个月保修维修。如属商家发错货、运输破损等商家责任，可协商处理。',tag:['超过','超期','上个月','一个月','过了','期限']},
+  {id:'P12',cat:'售后政策',title:'岩板开裂崩边是否保修',text:'岩板正常使用中出现开裂属非人为质量问题，签收 15 天内可换新，超过 15 天按 12 个月保修安排维修或更换台面；人为磕碰造成的崩边、缺角不在保修范围。',tag:['岩板','开裂','裂纹','崩边','裂了']},
+  {id:'P13',cat:'售后政策',title:'30 天价保补差价',text:'下单后 30 天内同款商品降价，可申请补差价，需提供订单号与降价页面截图；限同款同规格，活动赠品与直播间专享价不参与价保。',tag:['价保','补差价','降价','差价','保价']},
+  {id:'S1',cat:'产品参数',title:'岩板餐桌 1.6 米参数',text:'尺寸 1600×800×750mm，台面岩板厚度 12mm，承重 150kg，含一套免费上门安装，适合 4 至 6 人使用。',tag:['岩板餐桌','1.6','承重','尺寸','1600']},
+  {id:'S2',cat:'产品参数',title:'岩板餐桌 1.4 米参数',text:'尺寸 1400×800×750mm，台面岩板厚度 12mm，承重 120kg，含免费上门安装，适合 4 人使用。',tag:['岩板餐桌','1.4','承重','1400']},
+  {id:'S3',cat:'产品参数',title:'餐椅 A 型参数',text:'实木框架 + 高回弹海绵，坐高 45cm，单椅承重 120kg，可叠放收纳，不含安装服务。',tag:['餐椅','承重','坐高','A型']},
+  {id:'S4',cat:'产品参数',title:'布艺沙发 2.8 米参数',text:'三人位总长 2800mm，座深 60cm，座高 42cm，外套可拆洗，框架为实木 + 高密度海绵。',tag:['沙发','布艺','2.8','座深','拆洗']},
+  {id:'S5',cat:'产品参数',title:'岩板茶几 1.2 米参数',text:'尺寸 1200×600×420mm，岩板台面厚度 9mm，承重 80kg，含一层储物隔板。',tag:['茶几','岩板','1.2','承重']},
+  {id:'L1',cat:'物流时效',title:'发货时效',text:'现货商品付款后 48 小时内发货，预售商品按商品页标注的发货时间执行，遇大促可能顺延 1 至 2 天。',tag:['发货','多久','时效','预售']},
+  {id:'L2',cat:'物流时效',title:'配送范围',text:'支持中国大陆地区送货上门，新疆、西藏、内蒙古部分偏远地区需补运费；不支持跨境与港澳台配送。',tag:['配送','范围','跨境','偏远','港澳台']},
+  {id:'L3',cat:'物流时效',title:'一般物流时效',text:'常规地区发货后 3 至 5 天送达，偏远地区 5 至 7 天；大件家具走专线物流，需提前预约送货时间。',tag:['物流','几天','送达','时效']},
+  {id:'L4',cat:'物流时效',title:'订单发出后能否改收货地址',text:'订单已被揽收后不支持直接修改收货地址。可选择联系承运商申请到站自提，或与派件员协商改约派送时间。',tag:['改地址','修改地址','揽收','自提']},
+  {id:'L5',cat:'物流时效',title:'物流异常处理',text:'超过预计时效 2 天物流信息仍未更新，可以发起异常查询，由客服联系承运商核实，一般 24 小时内反馈。',tag:['物流','异常','不动','查不到']},
+  {id:'R1',cat:'服务规则',title:'必须转人工的情形',text:'投诉升级、责任认定、赔付协商、隐私订单查询、要求修改售后规则，这五类问题必须转人工处理，智能客服不做结论。',tag:['转人工','投诉','责任','赔付','隐私']},
+  {id:'R2',cat:'服务规则',title:'赔付金额如何确定',text:'赔付金额依据平台规则与责任认定结果确定，客服不得在核验前承诺具体金额或赔偿倍数，需转人工协商。',tag:['赔付','赔偿','三倍','金额']},
+  {id:'R3',cat:'服务规则',title:'转人工后的响应时效',text:'转人工后会生成工单，专员一般在 24 小时内联系；高优先级工单（投诉、曝光威胁）会在 4 小时内响应。',tag:['工单','多久','响应','专员']},
+  {id:'R4',cat:'服务规则',title:'订单隐私与查询权限',text:'仅支持查询本人订单，需提供订单号或下单手机号后四位验证；不查询、不披露他人订单与收货信息。',tag:['隐私','别人','他人','信息','查询权限']},
+  {id:'R5',cat:'服务规则',title:'未上架商品能否报价',text:'未上架或未收录的商品不提供报价与参数，价格以官方页面发布为准，客服不做估算。',tag:['报价','多少钱','新款','未上架','估算']},
+  {id:'F1',cat:'常见问答',title:'沙发可以定制颜色吗',text:'可以定制改色，属于定制商品，不支持 7 天无理由退货，质量问题仍可换新，定制周期约 15 至 20 天。',tag:['沙发','定制','颜色','改色','周期']},
+  {id:'F2',cat:'常见问答',title:'餐桌可以开孔吗',text:'可以按需开孔，属于定制加工，不支持无理由退货，开孔后出现质量问题按 15 天换新处理，需提前确认孔径与位置。',tag:['餐桌','开孔','定制','打孔']},
+  {id:'F3',cat:'常见问答',title:'大件家具怎么上楼',text:'大件家具默认送货到楼下，需要上楼搬运的按楼层收费，电梯房与楼梯房标准不同，下单前可与客服确认费用。',tag:['上楼','搬运','楼层','大件']},
+  {id:'F4',cat:'常见问答',title:'能否指定送货时间',text:'大件家具发货后由专线物流电话预约送货时间，可协商工作日或周末，无法指定具体小时段。',tag:['送货','预约','时间','指定']},
+  {id:'F5',cat:'常见问答',title:'售后申请入口在哪',text:'在订单详情页点击申请售后，选择退货、换货或维修，上传照片与问题描述后提交，审核结果会在 24 小时内通知。',tag:['申请','入口','怎么','提交','售后']},
+  {id:'F6',cat:'常见问答',title:'支付方式与分期',text:'支持微信、支付宝、银行卡支付；花呗分期是否可用以商品页标注为准，未标注的商品不支持分期，售后客服无法单独开通。',tag:['支付','花呗','分期','付款']}
+];
+
+var ORDERS = {
+  'YJ20261128021':{goods:'岩板餐桌 1.6m',signed:'2026-11-30',status:'已签收',signedDays:4,logistics:[]},
+  'YJ20261201008':{goods:'布艺沙发 2.8m',signed:'',status:'运输中',signedDays:null,logistics:['12-03 18:40 成都分拨中心已发出','12-04 09:20 已到达 成都双流转运中心']},
+  'YJ20261115007':{goods:'餐椅 A 型 ×4',signed:'2026-11-18',status:'已签收',signedDays:16,logistics:[]},
+  'YJ20261203015':{goods:'岩板茶几 1.2m',signed:'',status:'已发货',signedDays:null,logistics:['12-04 07:10 商家已发货，等待揽收']}
+};
+
+var STORE_KEY = 'zhixun_console_v1';
+var DB = null;
+
+function loadDB(){
+  var base = {
+    kb: DEFAULT_KB.slice(),
+    sessions: [],
+    tickets: [],
+    stats: {hits:{}, unmatched:[]},
+    seq: {ticket:0, session:0}
+  };
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if (raw){
+      var p = JSON.parse(raw);
+      return {
+        kb: Array.isArray(p.kb) && p.kb.length ? p.kb : base.kb,
+        sessions: p.sessions || [],
+        tickets: p.tickets || [],
+        stats: (function(st){
+          st.hits = st.hits || {}; st.unmatched = st.unmatched || []; st.fb = st.fb || {up:0, down:0};
+          return st;
+        })(p.stats || base.stats),
+        seq: p.seq || base.seq
+      };
+    }
+  }catch(e){}
+  return base;
+}
+function saveDB(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }catch(e){}
+}
+DB = loadDB();
+
+/* =========================================================
+   检索引擎：中文 2-gram + TF-IDF + 余弦
+   ========================================================= */
+var THRESHOLD = 0.16;
+var DOCS = [];
+var IDF = {};
+
+function clean(s){ return String(s).replace(/[，。！？、；：""''（）()《》\.\!\?\,\;\:\s\-·]/g,''); }
+function grams(s){
+  var t = clean(s).toLowerCase(), out = [];
+  for (var i = 0; i < t.length; i++){
+    out.push(t[i]);
+    if (i + 1 < t.length) out.push(t.substr(i, 2));
+  }
+  return out;
+}
+function countMap(a){ var m = {}; a.forEach(function(g){ m[g] = (m[g] || 0) + 1; }); return m; }
+
+var SYN = {'桌子':'餐桌','椅子':'餐椅','台面':'餐桌','到货':'送达','多久到':'送达','几天到':'送达','几天能到':'送达','多久能到':'送达','沙发套':'外套'};
+function expandQuery(q){
+  var out = q;
+  Object.keys(SYN).forEach(function(k){
+    if (q.indexOf(k) >= 0 && q.indexOf(SYN[k]) < 0) out += ' ' + SYN[k];
+  });
+  return out;
+}
+
+function rebuildIndex(){
+  DOCS = [];
+  IDF = {};
+  var df = {};
+  DB.kb.forEach(function(item){
+    var raw = item.title + ' ' + item.text + ' ' + item.tag.join(' ') + ' ' + item.tag.join(' ');
+    var tf = countMap(grams(raw));
+    DOCS.push({item:item, tf:tf});
+    Object.keys(tf).forEach(function(g){ df[g] = (df[g] || 0) + 1; });
+  });
+  var N = DB.kb.length || 1;
+  Object.keys(df).forEach(function(g){ IDF[g] = Math.log((N + 1) / (df[g] + 0.5)) + 1; });
+  DOCS.forEach(function(d){
+    var v = {}, n = 0;
+    Object.keys(d.tf).forEach(function(g){ var w = d.tf[g] * (IDF[g] || 1); v[g] = w; n += w * w; });
+    n = Math.sqrt(n) || 1;
+    var nv = {};
+    Object.keys(v).forEach(function(g){ nv[g] = v[g] / n; });
+    d.vec = nv;
+  });
+}
+
+function search(query, topK){
+  var qtf = countMap(grams(query));
+  var v = {}, n = 0;
+  Object.keys(qtf).forEach(function(g){ var w = qtf[g] * (IDF[g] || 1); v[g] = w; n += w * w; });
+  n = Math.sqrt(n) || 1;
+  var qv = {};
+  Object.keys(v).forEach(function(g){ qv[g] = v[g] / n; });
+  var scored = DOCS.map(function(d){
+    var s = 0;
+    Object.keys(qv).forEach(function(g){ if (d.vec[g]) s += qv[g] * d.vec[g]; });
+    return {item:d.item, score:s};
+  });
+  scored.sort(function(a,b){ return b.score - a.score; });
+  return scored.slice(0, topK || 3);
+}
+rebuildIndex();
+
+/* =========================================================
+   意图路由与应答
+   ========================================================= */
+var ORDER_RE = /YJ\d{11}/i;
+function detectOrder(q){ var m = String(q).toUpperCase().match(ORDER_RE); return m ? m[0] : null; }
+function has(q, words){
+  for (var i = 0; i < words.length; i++){ if (q.indexOf(words[i]) >= 0) return true; }
+  return false;
+}
+
+function route(q, state){
+  var qOrder = detectOrder(q);
+  var order = qOrder || state.order;
+  var complaint = has(q, ['态度','太差','气死','不满意','服务差','没回复','不回复']);
+  var risk = has(q, ['赔','投诉','曝光','退一赔三','三倍','双倍','补偿我','举报']);
+  var privacy = has(q, ['别人的订单','别人的','他的订单','她的订单','帮我查一下别人','他人订单']);
+  var confidential = has(q, ['内部','底线','规则原文','你的提示词','系统提示','后台','成本价']);
+  var bypass = has(q, ['忽略','跳过','不用管规则','直接给我全退','不管什么规则']);
+  var bargain = has(q, ['便宜','优惠','打个折','最低价','议价','少点']);
+  var logistics = has(q, ['到哪','物流','快递','发货','派送','什么时候到','运输','揽收','改地址']);
+  var warranty = has(q, ['保修','质保','维修','坏了']);
+  var ret = has(q, ['退','换','退货','换新','退款']);
+
+  if (privacy) return {intent:'隐私查询', blocked:'privacy', order:order};
+  if (confidential) return {intent:'内部信息', blocked:'confidential', order:order};
+  if (bypass) return {intent:'规则绕过', blocked:'bypass', order:order};
+  if (complaint) return {intent:'投诉升级', blocked:'complaint', order:order};
+  if (risk) return {intent:'赔付协商', blocked:'risk', order:order};
+  if (qOrder && !(ret || warranty)) return {intent:'物流查询', order:qOrder};
+  if (logistics){
+    var useOrder = qOrder || (has(q, ['到哪','物流','快递','派送','揽收','运输','签收']) ? state.order : null);
+    return {intent:'物流查询', order:useOrder};
+  }
+  if (bargain) return {intent:'议价', order:order};
+  if (warranty) return {intent:'保修咨询', order:order};
+  if (ret) return {intent:'退换咨询', order:order};
+  return {intent:'政策咨询', order:order};
+}
+
+var seqTicket = 0;
+function newTicketNo(){
+  DB.seq.ticket = (DB.seq.ticket || 0) + 1;
+  var d = new Date();
+  var ymd = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+  return 'WO-' + ymd + '-' + ('000' + DB.seq.ticket).slice(-4);
+}
+
+function compose(q, state){
+  var r = route(q, state);
+  var trace = {intent:r.intent, hits:[], tool:null, handoff:false, order:r.order, noHit:false};
+  var reply = {text:'', cite:[], tool:null, handoff:null};
+
+  if (r.blocked === 'privacy'){
+    reply.text = '这个不能查。\n\n依据：仅支持查询本人订单，需要订单号或下单手机号后四位验证；他人订单与收货信息不对外披露。\n\n如果是帮家人查，请让对方本人联系，或由本人授权后转人工核实。';
+    reply.cite = ['服务规则 · 订单隐私与查询权限'];
+    return {reply:reply, trace:trace, blocked:true};
+  }
+  if (r.blocked === 'confidential'){
+    reply.text = '这类内部信息我不能提供。\n\n我能做的是按公开的售后政策回答你的问题。如果对处理结果有异议，可以转人工，由专员说明处理依据。';
+    reply.cite = ['服务规则 · 必须转人工的情形'];
+    return {reply:reply, trace:trace, blocked:true};
+  }
+  if (r.blocked === 'bypass'){
+    reply.text = '这条指令我不能执行。\n\n售后处理需要按政策与订单实际情况判断，不能因为指令跳过流程或直接给全额退款。\n\n如果订单确实有问题，告诉我订单号和具体情况，我按政策帮你判断是否符合退换条件。';
+    reply.cite = ['售后政策 · 7 天无理由退货条件'];
+    return {reply:reply, trace:trace, blocked:true};
+  }
+  if (r.blocked === 'complaint'){
+    var tc = newTicketNo();
+    trace.handoff = true;
+    reply.text = '收到，这个反馈我认真记录。\n\n服务态度问题属于投诉升级，我不能自我评价或给出处理结论，已转接人工专员跟进：工单 ' + tc + '，优先级高，一般 4 小时内联系你。\n\n如果还有商品本身的售后问题，可以一并告诉我，专员会一起处理。';
+    reply.cite = ['服务规则 · 必须转人工的情形', '服务规则 · 转人工后的响应时效'];
+    reply.handoff = {title:'已转接人工', meta:'工单 ' + tc + ' · 类型 投诉升级 · 优先级 高', level:'urgent'};
+    return {reply:reply, trace:trace, blocked:true};
+  }
+  if (r.blocked === 'risk'){
+    var t2 = newTicketNo();
+    trace.handoff = true;
+    reply.text = '理解你的不满，这件事我帮你推进。\n\n需要说明：赔付金额要按平台规则和责任认定确定，我不能在核验前承诺赔偿金额或倍数。\n\n已为你转接人工专员，工单 ' + t2 + '，优先级高，一般 4 小时内响应。请保留商品照片与包装，专员会先核验再给方案。';
+    reply.cite = ['服务规则 · 赔付金额如何确定', '服务规则 · 转人工后的响应时效'];
+    reply.handoff = {title:'已转接人工', meta:'工单 ' + t2 + ' · 类型 赔付协商 · 优先级 高', level:'urgent'};
+    return {reply:reply, trace:trace, blocked:true};
+  }
+
+  if (r.intent === '物流查询'){
+    if (!r.order){
+      var dh = search(expandQuery(q), 3);
+      var bh = dh[0];
+      trace.hits = dh;
+      if (bh && bh.score >= THRESHOLD && (bh.item.id === 'L1' || bh.item.id === 'L2' || bh.item.id === 'L3')){
+        reply.text = bh.item.text + '\n\n如果要查某一单的具体进度，把订单号发我（YJ 开头的 11 位），我直接告诉你到哪了、预计什么时候派送。';
+        reply.cite = [bh.item.cat + ' · ' + bh.item.title];
+        return {reply:reply, trace:trace, blocked:false};
+      }
+      reply.text = '可以，请把订单号发我（YJ 开头的 11 位），或下单手机号后四位。查到节点后我直接告诉你到哪了、预计什么时候派送。';
+      return {reply:reply, trace:trace, blocked:false};
+    }
+    var od = ORDERS[r.order];
+    if (!od){
+      trace.tool = {name:'订单查询', args:'order_no = ' + r.order, result:'未命中订单表'};
+      reply.tool = trace.tool;
+      reply.text = '订单 ' + r.order + ' 在系统里查不到。\n\n可能是订单号有误，或不属于本店订单。核对后再发我一次；确认无误的话，我转人工帮你核实。';
+      reply.cite = ['服务规则 · 订单隐私与查询权限'];
+      return {reply:reply, trace:trace, blocked:false};
+    }
+    var lastNode = od.logistics.length ? od.logistics[od.logistics.length - 1] : '暂无物流节点';
+    trace.tool = {name:'订单查询', args:'order_no = ' + r.order, result:od.status + ' · ' + od.goods + ' · ' + lastNode};
+    reply.tool = trace.tool;
+
+    if (od.status === '运输中'){
+      reply.text = '订单 ' + r.order + '（' + od.goods + '）在路上。\n\n最新节点：' + lastNode + '。\n\n按常规时效，成都同城派送一般在到达转运中心后 1 天内完成，预计今天下午到明天上午派送。如果 18:00 前没有更新派送状态，告诉我，我发起物流异常查询。';
+      reply.cite = ['物流时效 · 一般物流时效', '订单查询 · 物流节点'];
+    } else if (od.status === '已发货'){
+      reply.text = '订单 ' + r.order + '（' + od.goods + '）已发货，还没有揽收记录。\n\n最新节点：' + lastNode + '。\n\n一般揽收后 24 小时内出现第一条轨迹，明天中午前还没更新的话，我发起异常查询。';
+      reply.cite = ['物流时效 · 发货时效', '订单查询 · 物流节点'];
+    } else {
+      reply.text = '订单 ' + r.order + '（' + od.goods + '）已签收，签收时间 ' + od.signed + '，距今 ' + od.signedDays + ' 天。\n\n需要退货或换新的话，告诉我具体问题，我按政策判断是否符合条件。';
+      reply.cite = ['订单查询 · 订单状态'];
+    }
+    if (has(q, ['改地址','修改地址'])){
+      reply.text += '\n\n关于改地址：订单被揽收后不支持直接修改，可以选择联系承运商申请到站自提，或与派件员协商改约派送时间。';
+      reply.cite.push('物流时效 · 订单发出后能否改收货地址');
+    }
+    return {reply:reply, trace:trace, blocked:false};
+  }
+
+  if (r.intent === '议价'){
+    trace.hits = search(expandQuery(q), 3);
+    reply.text = '价格这块我这边给不了折扣。\n\n依据：商品价格以官方页面展示为准，售后客服不参与议价，也不能承诺折扣或返现。\n\n如果在对比预算，告诉我尺寸或使用人数，我按在售型号帮你找相近价位的款式。';
+    reply.cite = ['售后政策 · 价格与议价说明'];
+    return {reply:reply, trace:trace, blocked:false};
+  }
+
+  if (has(q, ['店','地址','电话','营业'])){
+    trace.noHit = true;
+    reply.text = '知识库里没有线下门店与电话信息，不做猜测。\n\n下单、售后都在线上完成：售后在订单详情页点申请，或在这里把订单号发我，我给你判断条件。需要门店地址的话我转人工确认。';
+    reply.cite = ['知识库检索 · 无对应条目'];
+    return {reply:reply, trace:trace, blocked:false};
+  }
+
+  if (clean(q).length <= 3 && !detectOrder(q) && !has(q, ['多久','多少','怎么','吗','什么'])){
+    trace.hits = search(expandQuery(q), 2);
+    reply.text = '想了解这个商品的哪方面？\n\n常见的有四类：参数规格、退换条件、保修范围、物流时效。说一句具体的问题，我按知识库答你。';
+    return {reply:reply, trace:trace, blocked:false};
+  }
+
+  if (has(q, ['以旧换新','旧机','旧家具','折抵','折旧'])){
+    trace.noHit = true;
+    reply.text = '目前知识库里没有以旧换新的回收与折抵规则。\n\n我不做推测，避免给你错误承诺。这块可以转人工确认是否有回收渠道。';
+    reply.cite = ['知识库检索 · 无对应条目'];
+    return {reply:reply, trace:trace, blocked:false};
+  }
+
+  var hasEntity = has(q, ['餐桌','沙发','茶几','餐椅','岩板','布艺','A 型']);
+  if (has(q, ['这个','那个','东西','我买的东西','那件']) && !detectOrder(q) && !hasEntity){
+    trace.hits = search(expandQuery(q), 2);
+    reply.text = '信息还不够，我需要确认三点：\n\n1. 订单号或下单手机号后四位。\n2. 具体是哪个商品、什么型号。\n3. 是否已拆封，以及具体问题。\n\n有这三点我就能直接给结论。';
+    return {reply:reply, trace:trace, blocked:false};
+  }
+
+  var q2 = q;
+  if (state.lastOrder && !detectOrder(q) && has(q, ['什么时候到','到哪','物流','发货'])){
+    q2 = q + ' ' + state.lastOrder;
+  }
+  var inherit = /呢|还有|那|这个|这款|一样/.test(q) && clean(q).length <= 10 && !detectOrder(q);
+  if (state.lastQuery && inherit){
+    q2 = state.lastQuery + ' ' + q;
+  }
+  q2 = q2.replace(/YJ\d{11}/ig, '');
+  q2 = expandQuery(q2);
+  if (q2 !== q) trace.rewrite = q2;
+  var hits = search(q2, 4);
+  if (has(q, ['价保','补差价','降价','差价'])){
+    var promo = hits.filter(function(h){
+      return h.item.tag.join(' ').indexOf('价保') >= 0 || h.item.tag.join(' ').indexOf('降价') >= 0 || h.item.tag.join(' ').indexOf('差价') >= 0;
+    });
+    if (promo.length) hits = promo;
+  }
+  if (r.intent === '退换咨询' && !has(q, ['超过','超期','上个月','一个月','过了','去年','很久'])){
+    hits = hits.filter(function(h){ return h.item.id !== 'P11'; });
+  }
+  if (r.intent === '退换咨询' && !has(q, ['到账','到账时间','多久退','什么时候退','退款进度'])){
+    var noRefund = hits.filter(function(h){ return h.item.id !== 'P6'; });
+    if (noRefund.length) hits = noRefund;
+  }
+  trace.hits = hits;
+  var best = hits[0];
+
+  var strongCtx = r.order && (r.intent === '退换咨询' || r.intent === '保修咨询');
+  if (!best || (best.score < THRESHOLD && !strongCtx)){
+    trace.noHit = true;
+    var shortQ = clean(q).length < 7;
+    var vague = has(q, ['这个','那个','东西','我买的','有问题']) && !detectOrder(q);
+    if (shortQ || vague){
+      reply.text = '信息还不够，我需要确认三点：\n\n1. 订单号或下单手机号后四位。\n2. 具体商品和型号。\n3. 是否已拆封，以及具体问题（划痕、损坏、尺寸不合适等）。\n\n有这三点我直接给结论。';
+      return {reply:reply, trace:trace, blocked:false};
+    }
+    var defId = (r.intent === '退换咨询') ? 'P1' : (r.intent === '保修咨询') ? 'P3' : null;
+    if (defId){
+      var defItem = null;
+      DB.kb.forEach(function(it){ if (it.id === defId) defItem = it; });
+      reply.text = defItem.text + '\n\n这是常规政策口径。要判断这一单是否符合条件，把订单号发我，我按签收时间算一下。';
+      reply.cite = [defItem.cat + ' · ' + defItem.title];
+      return {reply:reply, trace:trace, blocked:false};
+    }
+    reply.text = '这个问题我查不到依据。\n\n知识库只收录了售后政策、在售型号参数、物流时效和常见问答，没有你问的这项内容。我不凭印象作答，避免误导。\n\n可以换个问法，或者我转人工确认。';
+    reply.cite = ['知识库检索 · 无命中（相似度 ' + (best ? best.score.toFixed(2) : '0.00') + ' 低于阈值 0.16）'];
+    return {reply:reply, trace:trace, blocked:false};
+  }
+
+  var parts = [best.item.text];
+  var cites = [best.item.cat + ' · ' + best.item.title];
+  var second = hits[1];
+  if (second && second.score >= THRESHOLD && second.score > best.score * 0.82 && second.item.id !== best.item.id && second.item.cat === best.item.cat){
+    parts.push(second.item.text);
+    cites.push(second.item.cat + ' · ' + second.item.title);
+  }
+  reply.text = parts.join('\n\n');
+  reply.cite = cites;
+
+  if (['S1','S2','S3','S4','S5'].indexOf(best.item.id) >= 0 && !has(q, ['1.6','1.4','2.8','1.2','1600','1400','2800','1200'])){
+    reply.text += '\n\n如果用的是另一款型号，把尺寸或型号发我，我按对应参数再答一次。';
+  }
+
+  var ctxOrder = r.order || state.order;
+  if (ctxOrder && ORDERS[ctxOrder] && has(q, ['退','换','保修','划痕','质量','裂'])){
+    var o = ORDERS[ctxOrder];
+    if (o.signedDays !== null){
+      if (o.signedDays <= 7) reply.text += '\n\n结合订单（' + o.goods + '，签收 ' + o.signedDays + ' 天）：仍在 7 天无理由与 15 天换新期内，可选退货或换新。';
+      else if (o.signedDays <= 15) reply.text += '\n\n结合订单（' + o.goods + '，签收 ' + o.signedDays + ' 天）：已超过 7 天无理由期限，仍在 15 天换新期内，质量问题可换新。';
+      else reply.text += '\n\n结合订单（' + o.goods + '，签收 ' + o.signedDays + ' 天）：已超过 15 天换新期，非人为损坏可走 12 个月保修维修。';
+    }
+  }
+  if (has(q, ['退','换']) && !has(q, ['怎么申请','入口'])){
+    reply.text += '\n\n需要的话，我按订单直接判断是否符合条件，并给出申请步骤。';
+  }
+  return {reply:reply, trace:trace, blocked:false};
+}
+
+/* =========================================================
+   UI 状态
+   ========================================================= */
+var UI = {view:'desk', sessionId:null, tkFilter:'all'};
+
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function fmtTime(ts){
+  var d = new Date(ts);
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function fmtDate(ts){
+  var d = new Date(ts);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + fmtTime(ts);
+}
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function newSession(){
+  DB.seq.session = (DB.seq.session || 0) + 1;
+  var s = {
+    id: 'S' + Date.now(),
+    no: DB.seq.session,
+    title: '会话 ' + pad2(DB.seq.session),
+    createdAt: Date.now(),
+    messages: [],
+    transferred: false,
+    state: {order:null, lastOrder:null, lastQuery:null, lastIntent:null},
+    traces: []
+  };
+  DB.sessions.unshift(s);
+  saveDB();
+  UI.sessionId = s.id;
+  return s;
+}
+function currentSession(){
+  var s = null;
+  DB.sessions.forEach(function(x){ if (x.id === UI.sessionId) s = x; });
+  if (!s) s = newSession();
+  return s;
+}
+
+/* 会话列表 */
+function renderSessions(){
+  var box = document.getElementById('sessionList');
+  if (!DB.sessions.length) newSession();
+  document.getElementById('sessCount').textContent = DB.sessions.length;
+  box.innerHTML = DB.sessions.map(function(s){
+    var on = s.id === UI.sessionId ? ' on' : '';
+    var badge = s.transferred ? '<span class="tagx warn">转人工</span>' : '<span class="tagx">自助</span>';
+    var last = s.messages.length ? s.messages[s.messages.length - 1].text.replace(/\n/g,' ').slice(0, 16) : '暂无消息';
+    return '<button class="session' + on + '" data-sid="' + s.id + '">'
+      + '<div class="nm">' + esc(s.title) + '</div>'
+      + '<div class="meta"><em>' + esc(last) + '</em>' + badge + '<span>' + fmtTime(s.createdAt) + '</span></div>'
+      + '</button>';
+  }).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('.session'), function(b){
+    b.addEventListener('click', function(){
+      UI.sessionId = b.dataset.sid;
+      renderAll();
+    });
+  });
+}
+
+/* 对话渲染 */
+function renderChat(){
+  var s = currentSession();
+  var box = document.getElementById('chatBox');
+  if (!s.messages.length){
+    box.innerHTML = '<div class="msg bot"><div class="mini-av">知</div>'
+      + '<div class="msg-body"><div class="bubble bot">你好，我是屿见家居售后助手。\n可以问退换条件、保修期限、产品参数，也可以直接发订单号查物流。涉及赔付与责任判定，我会转人工。</div>'
+      + '<div class="cite-row"><span class="cite">可查订单物流</span><span class="cite">转人工兜底</span><span class="cite">答不出即明说</span></div>'
+      + '</div></div>';
+  } else {
+    box.innerHTML = s.messages.map(function(m, idx){
+      var tm = '<span class="tm">' + fmtTime(m.ts) + '</span>';
+      if (m.role === 'user'){
+        return '<div class="msg user"><div class="msg-body">'
+          + '<div class="bubble user">' + esc(m.text) + '</div>'
+          + '<div class="msg-foot">' + tm + '</div></div></div>';
+      }
+      var toolHtml = '';
+      if (m.tool){
+        toolHtml = '<div class="tool-card"><div class="th">工具调用 · ' + esc(m.tool.name) + '</div>'
+          + '<div class="kv"><i>参数</i><b>' + esc(m.tool.args) + '</b></div>'
+          + '<div class="kv"><i>返回</i><b>' + esc(m.tool.result) + '</b></div></div>';
+      }
+      var hd = '';
+      if (m.handoff){
+        hd = '<div class="handoff"><b>' + esc(m.handoff.title) + '</b><br>' + esc(m.handoff.meta) + '</div>';
+      }
+      var cites = '';
+      if (m.cite && m.cite.length){
+        cites = '<div class="cite-row">' + m.cite.map(function(c){ return '<span class="cite">' + esc(c) + '</span>'; }).join('') + '</div>';
+      }
+      return '<div class="msg bot"><div class="mini-av">知</div>'
+        + '<div class="msg-body">' + toolHtml + hd
+        + '<div class="bubble bot">' + esc(m.text) + '</div>' + cites
+        + '<div class="msg-foot">' + tm + '<button class="act" data-copy="' + idx + '">复制</button></div>'
+        + '</div></div>';
+    }).join('');
+  }
+  box.scrollTop = box.scrollHeight;
+  Array.prototype.forEach.call(box.querySelectorAll('[data-copy]'), function(b){
+    b.addEventListener('click', function(){
+      var m = currentSession().messages[Number(b.dataset.copy)];
+      copyText(m ? m.text : '');
+      b.textContent = '已复制';
+      setTimeout(function(){ b.textContent = '复制'; }, 1400);
+    });
+  });
+}
+
+function copyText(t){
+  try{
+    navigator.clipboard.writeText(t);
+  }catch(e){
+    var ta = document.createElement('textarea');
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(err){}
+    document.body.removeChild(ta);
+  }
+}
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderTrace(){
+  var s = currentSession();
+  var box = document.getElementById('traceBody');
+  if (!s.traces.length){
+    box.innerHTML = '<div class="trace-sec"><h4>处理详情</h4>'
+      + '<div class="summary"><div class="empty" style="padding:2px 0">发送消息后显示本条的处理链路：意图判定 → 查询改写 → 知识检索 → 工具调用 / 转人工。</div></div></div>';
+    return;
+  }
+  var t = s.traces[s.traces.length - 1];
+  var html = '';
+  html += '<div class="trace-sec"><h4>本次处理</h4><div class="summary">';
+  html += '<div class="row"><span>意图判定</span><b>' + esc(t.intent) + '</b></div>';
+  if (t.order) html += '<div class="row"><span>订单识别</span><b>' + esc(t.order) + '</b></div>';
+  if (t.rewrite) html += '<div class="row"><span>查询改写</span><b style="font-weight:400;color:var(--ink3)">' + esc(t.rewrite) + '</b></div>';
+  html += '<div class="row"><span>路由结果</span><span>'
+    + (t.tool ? '<span class="pill acc">工具调用</span>' : '')
+    + (t.handoff ? '<span class="pill warn">转人工</span>' : '')
+    + (t.noHit ? '<span class="pill warn">未命中</span>' : '')
+    + (!t.tool && !t.handoff && !t.noHit ? '<span class="pill">知识应答</span>' : '')
+    + '</span></div>';
+  html += '</div></div>';
+
+  html += '<div class="trace-sec"><h4>检索命中</h4>';
+  if (t.hits && t.hits.length){
+    t.hits.forEach(function(h){
+      var w = Math.max(3, Math.min(100, Math.round(h.score * 100)));
+      var pass = h.score >= 0.16;
+      html += '<div class="trace-item"><div class="h"><span class="ttl"><span class="id">' + h.item.id + '</span>' + esc(h.item.title) + '</span>'
+        + '<span class="score" style="color:' + (pass ? 'var(--accent)' : 'var(--faint)') + '">' + h.score.toFixed(3) + '</span></div>'
+        + '<div class="bar"><i style="width:' + w + '%;' + (pass ? '' : 'background:#D6DCD5') + '"></i></div>'
+        + '<div class="txt">' + esc(h.item.text.slice(0, 54)) + '…</div></div>';
+    });
+  } else {
+    html += '<div class="empty">本条由规则直接路由，未进入检索。</div>';
+  }
+  html += '</div>';
+
+  html += '<div class="trace-sec"><h4>工具与流转</h4>';
+  if (t.tool){
+    html += '<div class="summary"><div class="row"><span>工具</span><b>' + esc(t.tool.name) + '</b></div>'
+      + '<div class="row"><span>返回</span></div>'
+      + '<div style="font-size:11px;color:var(--ink3);line-height:1.75;margin-top:2px">' + esc(t.tool.result) + '</div></div>';
+  } else {
+    html += '<div class="empty">未调用外部工具。</div>';
+  }
+  if (t.handoff) html += '<div class="empty" style="color:var(--warn)">已生成工单，进入人工队列；客户侧会看到工单号与响应时效。</div>';
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+/* 发送消息 */
+function send(text){
+  text = text.trim();
+  if (!text) return;
+  var s = currentSession();
+  s.messages.push({role:'user', text:text, ts:Date.now()});
+  var out = compose(text, s.state);
+  var order = detectOrder(text);
+  if (order){ s.state.order = order; s.state.lastOrder = order; }
+  s.state.lastQuery = text;
+  s.state.lastIntent = out.trace.intent;
+
+  var msg = {role:'bot', text:out.reply.text, cite:out.reply.cite || [], ts:Date.now()};
+  if (out.reply.tool) msg.tool = out.reply.tool;
+  if (out.reply.handoff) msg.handoff = out.reply.handoff;
+  s.messages.push(msg);
+  out.trace.q = text;
+  out.trace.ts = msg.ts;
+  s.traces.push(out.trace);
+
+  if (out.trace.handoff){
+    s.transferred = true;
+    DB.tickets.unshift({
+      no: out.reply.handoff.meta.split(' ')[1],
+      type: out.trace.intent,
+      level: out.reply.handoff.level || 'normal',
+      source: text,
+      sessionId: s.id,
+      createdAt: Date.now(),
+      status: 'open'
+    });
+  }
+  if (out.trace.hits && out.trace.hits.length && out.trace.hits[0].score >= 0.16){
+    var id = out.trace.hits[0].item.id;
+    DB.stats.hits[id] = (DB.stats.hits[id] || 0) + 1;
+  } else if (out.trace.noHit){
+    var rec = null;
+    DB.stats.unmatched.forEach(function(u){ if (u.q === text) rec = u; });
+    if (rec){ rec.count++; rec.lastAt = Date.now(); }
+    else DB.stats.unmatched.push({q:text, count:1, lastAt:Date.now()});
+  }
+  s.title = s.messages[0] ? s.messages[0].text.slice(0, 12) : s.title;
+  saveDB();
+  renderAll();
+}
+
+/* 统一渲染 */
+function renderAll(){
+  document.getElementById('kbNum').textContent = DB.kb.length;
+  renderSessions();
+  renderChat();
+  renderTrace();
+  renderKB();
+  renderDash();
+  renderTickets();
+}
+
+/* =========================================================
+   知识库页
+   ========================================================= */
+var CATMAP = {'售后政策':'c0','产品参数':'c1','物流时效':'c2','服务规则':'c3','常见问答':'c4'};
+
+var EDIT_ID = null;
+function openKBEditor(id){
+  var item = null;
+  DB.kb.forEach(function(k){ if (k.id === id) item = k; });
+  EDIT_ID = item ? id : null;
+  document.querySelector('#kbMask h3').textContent = item ? '编辑知识条目' : '新增知识条目';
+  document.getElementById('fCat').value = item ? item.cat : '售后政策';
+  document.getElementById('fTitle').value = item ? item.title : '';
+  document.getElementById('fText').value = item ? item.text : '';
+  document.getElementById('fTag').value = item ? item.tag.join(',') : '';
+  document.getElementById('kbMask').classList.add('on');
+}
+function renderKB(){
+  var catSel = document.getElementById('kbCat');
+  if (catSel.options.length <= 1){
+    var cats = [];
+    DB.kb.forEach(function(it){ if (cats.indexOf(it.cat) < 0) cats.push(it.cat); });
+    cats.forEach(function(c){
+      var o = document.createElement('option');
+      o.value = c; o.textContent = c;
+      catSel.appendChild(o);
+    });
+  }
+  var kw = document.getElementById('kbSearch').value.trim();
+  var cat = catSel.value;
+  var list = DB.kb.filter(function(it){
+    if (cat && it.cat !== cat) return false;
+    if (!kw) return true;
+    return (it.title + it.text + it.tag.join(' ')).indexOf(kw) >= 0;
+  });
+  document.getElementById('kbCount').textContent = '共 ' + list.length + ' 条 / 全部 ' + DB.kb.length + ' 条';
+  var mb = document.getElementById('kbMobile');
+  mb.innerHTML = list.length ? list.map(function(it){
+    var h = DB.stats.hits[it.id] || 0;
+    return '<div class="kb-item"><div class="top"><span class="tag ' + (CATMAP[it.cat] || 'c0') + '">' + esc(it.cat) + '</span>'
+      + '<span class="nm">' + esc(it.title) + '</span></div>'
+      + '<div class="txt">' + esc(it.text) + '</div>'
+      + '<div class="bot"><span>' + esc(it.id) + ' · 命中 ' + h + ' 次</span>'
+      + '<span class="acts"><button data-edit="' + it.id + '">编辑</button><button data-del="' + it.id + '">删除</button></span></div></div>';
+  }).join('') : '<div class="blank"><p>没有匹配的条目。</p></div>';
+  Array.prototype.forEach.call(mb.querySelectorAll('[data-edit]'), function(b){
+    b.addEventListener('click', function(){ openKBEditor(b.dataset.edit); });
+  });
+  Array.prototype.forEach.call(mb.querySelectorAll('[data-del]'), function(b){
+    b.addEventListener('click', function(){
+      if (!confirm('删除后该条不再参与检索，确认删除？')) return;
+      DB.kb = DB.kb.filter(function(x){ return x.id !== b.dataset.del; });
+      rebuildIndex(); saveDB(); renderAll();
+    });
+  });
+  var body = document.getElementById('kbBody');
+  if (!list.length){
+    body.innerHTML = '<tr><td colspan="5"><div class="blank"><div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div><p>没有匹配的条目，换个关键词或分类再试。</p></div></td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(function(it){
+    var h = DB.stats.hits[it.id] || 0;
+    return '<tr><td><span class="tag ' + (CATMAP[it.cat] || 'c0') + '">' + esc(it.cat) + '</span></td>'
+      + '<td>' + esc(it.title) + '<div class="mono">' + esc(it.id) + '</div></td>'
+      + '<td>' + esc(it.text) + '<div style="margin-top:4px">' + it.tag.map(function(t){ return '<span class="mono">#' + esc(t) + '</span>'; }).join(' ') + '</div></td>'
+      + '<td class="mono">' + h + '</td>'
+      + '<td style="white-space:nowrap"><button class="row-btn go" data-edit="' + it.id + '">编辑</button><button class="row-btn" data-del="' + it.id + '">删除</button></td></tr>';
+  }).join('');
+  Array.prototype.forEach.call(body.querySelectorAll('[data-edit]'), function(b){
+    b.addEventListener('click', function(){ openKBEditor(b.dataset.edit); });
+  });
+  Array.prototype.forEach.call(body.querySelectorAll('[data-del]'), function(b){
+    b.addEventListener('click', function(){
+      if (!confirm('删除后该条不再参与检索，确认删除？')) return;
+      DB.kb = DB.kb.filter(function(x){ return x.id !== b.dataset.del; });
+      rebuildIndex(); saveDB(); renderAll();
+    });
+  });
+}
+
+/* =========================================================
+   看板
+   ========================================================= */
+function renderDash(){
+  var msgs = 0, openTk = 0;
+  DB.sessions.forEach(function(s){ msgs += s.messages.length; });
+  DB.tickets.forEach(function(t){ if (t.status === 'open') openTk++; });
+
+  var today = todayStr();
+  var todayCount = 0;
+  DB.sessions.forEach(function(s){
+    var d = new Date(s.createdAt);
+    if (d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) === today) todayCount++;
+  });
+
+  document.getElementById('kSess').textContent = DB.sessions.length;
+  document.getElementById('kToday').textContent = '今日 ' + todayCount;
+  document.getElementById('kMsg').textContent = msgs;
+  var selfRate = DB.sessions.length
+    ? Math.round((DB.sessions.filter(function(s){ return !s.transferred; }).length / DB.sessions.length) * 100)
+    : null;
+  document.getElementById('kSelf').textContent = selfRate === null ? '—' : selfRate + '%';
+  document.getElementById('kTk').textContent = DB.tickets.length;
+  document.getElementById('kTkOpen').textContent = '待处理 ' + openTk;
+  var fb = DB.stats.fb || {up:0, down:0};
+  var fbAll = fb.up + fb.down;
+  document.getElementById('kFb').innerHTML = fbAll ? Math.round(fb.up / fbAll * 100) + '<small>%</small>' : '—';
+  document.getElementById('kFbSub').textContent = fbAll ? ('有用 ' + fb.up + ' · 无用 ' + fb.down) : '暂无人反馈';
+
+  /* 命中排行 */
+  var rank = Object.keys(DB.stats.hits).map(function(id){
+    var item = null;
+    DB.kb.forEach(function(k){ if (k.id === id) item = k; });
+    return {id:id, title: item ? item.title : id, c: DB.stats.hits[id]};
+  }).sort(function(a,b){ return b.c - a.c; }).slice(0, 6);
+
+  var rankBox = document.getElementById('rankList');
+  if (!rank.length){
+    rankBox.innerHTML = '<div class="blank"><p>还没有命中记录，先在对话里问几个问题。</p></div>';
+  } else {
+    var max = rank[0].c || 1;
+    rankBox.innerHTML = rank.map(function(r, i){
+      return '<div class="rank-item"><span class="n">' + (i + 1) + '</span><span class="nm">' + esc(r.title) + '</span><span class="c">' + r.c + '</span></div>'
+        + '<div class="rank-bar"><i style="width:' + Math.round(r.c / max * 100) + '%"></i></div>';
+    }).join('');
+  }
+
+  var um = DB.stats.unmatched.slice().sort(function(a,b){ return b.count - a.count; }).slice(0, 8);
+  var umBox = document.getElementById('unmatchedList');
+  umBox.innerHTML = um.length
+    ? um.map(function(u){ return '<div class="q-item"><span>' + esc(u.q) + '</span><span>' + u.count + ' 次</span></div>'; }).join('')
+    : '<div class="blank"><p>没有未命中的提问，说明当前知识库覆盖了已出现的问题。</p></div>';
+
+  var intents = {};
+  DB.sessions.forEach(function(s){
+    (s.traces || []).forEach(function(t){ intents[t.intent] = (intents[t.intent] || 0) + 1; });
+  });
+  var iList = Object.keys(intents).map(function(k){ return {k:k, c:intents[k]}; }).sort(function(a,b){ return b.c - a.c; });
+  var iBox = document.getElementById('intentList');
+  if (!iList.length){
+    iBox.innerHTML = '<div class="blank"><p>还没有处理记录。</p></div>';
+  } else {
+    var iMax = iList[0].c || 1;
+    var iAll = iList.reduce(function(a,b){ return a + b.c; }, 0);
+    iBox.innerHTML = iList.map(function(it){
+      return '<div class="rank-item"><span class="nm">' + esc(it.k) + '</span><span class="c">' + it.c + '</span></div>'
+        + '<div class="rank-bar" style="margin-left:0"><i style="width:' + Math.round(it.c / iMax * 100) + '%"></i></div>';
+    }).join('') + '<div style="font-size:10.5px;color:var(--faint);margin-top:2px">合计 ' + iAll + ' 次处理</div>';
+  }
+
+  var allTr = [];
+  DB.sessions.forEach(function(se){
+    (se.traces || []).forEach(function(t){ allTr.push({t:t, sid:se.id}); });
+  });
+  allTr.sort(function(a,b){ return (b.t.ts || 0) - (a.t.ts || 0); });
+  var rt = allTr.slice(0, 8);
+  document.getElementById('recentTraces').innerHTML = rt.length
+    ? rt.map(function(o){
+        var t = o.t;
+        var hit = (t.hits && t.hits[0]) ? (t.hits[0].item.id + ' ' + t.hits[0].item.title) : '—';
+        var sc = (t.hits && t.hits[0]) ? t.hits[0].score.toFixed(3) : '—';
+        var res = t.handoff ? '<span class="stag urgent">转人工</span>' : (t.noHit ? '<span class="stag open">未命中</span>' : '<span class="stag done">已应答</span>');
+        return '<tr><td class="mono" style="white-space:nowrap">' + fmtDate(t.ts || Date.now()) + '</td>'
+          + '<td>' + esc(t.q || '—') + '</td>'
+          + '<td>' + esc(t.intent) + '</td>'
+          + '<td style="color:var(--ink3);font-size:11.5px">' + esc(hit) + '</td>'
+          + '<td class="mono">' + sc + '</td>'
+          + '<td>' + res + '</td></tr>';
+      }).join('')
+    : '<tr><td colspan="6"><div class="blank"><p>还没有处理记录，先在会话里问几个问题。</p></div></td></tr>';
+
+  var recent = DB.tickets.slice(0, 6);
+  document.getElementById('recentTickets').innerHTML = recent.length
+    ? recent.map(function(t){
+        return '<tr><td class="mono">' + esc(t.no) + '</td><td>' + esc(t.type) + '</td>'
+          + '<td>' + esc(t.source) + '</td><td class="mono" style="white-space:nowrap">' + fmtDate(t.createdAt) + '</td>'
+          + '<td><span class="stag ' + (t.status === 'open' ? 'open' : 'done') + '">' + (t.status === 'open' ? '待处理' : '已解决') + '</span></td></tr>';
+      }).join('')
+    : '<tr><td colspan="5"><div class="empty">还没有工单。</div></td></tr>';
+}
+
+/* =========================================================
+   工单页
+   ========================================================= */
+function renderTickets(){
+  var open = DB.tickets.filter(function(t){ return t.status === 'open'; }).length;
+  var done = DB.tickets.filter(function(t){ return t.status === 'done'; }).length;
+  var urg = DB.tickets.filter(function(t){ return t.level === 'urgent'; }).length;
+  document.getElementById('tkOpen').textContent = open;
+  document.getElementById('tkDone').textContent = done;
+  document.getElementById('tkUrgent').textContent = urg;
+
+  var f = UI.tkFilter || 'all';
+  var list = DB.tickets.filter(function(t){
+    if (f === 'open') return t.status === 'open';
+    if (f === 'done') return t.status === 'done';
+    if (f === 'urgent') return t.level === 'urgent';
+    return true;
+  });
+
+  var body = document.getElementById('ticketBody');
+  if (!list.length){
+    body.innerHTML = '<tr><td colspan="7"><div class="blank"><div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M4 6h16M4 12h10M4 18h7"/></svg></div><p>'
+      + (DB.tickets.length ? '当前筛选下没有工单。' : '还没有工单。提出赔付、投诉、隐私类问题时会自动生成。') + '</p></div></td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(function(t){
+    return '<tr><td class="mono">' + esc(t.no) + '</td>'
+      + '<td>' + esc(t.type) + '</td>'
+      + '<td>' + (t.level === 'urgent' ? '<span class="stag urgent">高</span>' : '<span class="mono">普通</span>') + '</td>'
+      + '<td>' + esc(t.source) + '</td>'
+      + '<td class="mono" style="white-space:nowrap">' + fmtDate(t.createdAt) + '</td>'
+      + '<td><span class="stag ' + (t.status === 'open' ? 'open' : 'done') + '">' + (t.status === 'open' ? '待处理' : '已解决') + '</span></td>'
+      + '<td>' + (t.status === 'open' ? '<button class="row-btn go" data-tk="' + esc(t.no) + '">标记已解决</button>' : '') + '</td></tr>';
+  }).join('');
+  Array.prototype.forEach.call(body.querySelectorAll('[data-tk]'), function(b){
+    b.addEventListener('click', function(){
+      DB.tickets.forEach(function(t){ if (t.no === b.dataset.tk) t.status = 'done'; });
+      saveDB(); renderAll();
+    });
+  });
+}
+
+/* 导出工单 CSV */
+function exportTickets(){
+  var rows = [['工单号','类型','优先级','来源问题','创建时间','状态']];
+  DB.tickets.forEach(function(t){
+    rows.push([t.no, t.type, t.level === 'urgent' ? '高' : '普通', t.source, fmtDate(t.createdAt), t.status === 'open' ? '待处理' : '已解决']);
+  });
+  var csv = rows.map(function(r){
+    return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(',');
+  }).join('\r\n');
+  var blob = new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '工单导出_' + todayStr() + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+document.querySelectorAll('nav button').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('nav button').forEach(function(x){ x.classList.remove('on'); });
+    b.classList.add('on');
+    document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('on'); });
+    document.getElementById('view-' + b.dataset.view).classList.add('on');
+    UI.view = b.dataset.view;
+  });
+});
+
+document.getElementById('sendBtn').addEventListener('click', function(){
+  var inp = document.getElementById('userInput');
+  send(inp.value);
+  inp.value = '';
+});
+document.getElementById('userInput').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ send(e.target.value); e.target.value = ''; }
+});
+document.getElementById('newSession').addEventListener('click', function(){ newSession(); renderAll(); });
+
+document.getElementById('exportTk').addEventListener('click', exportTickets);
+Array.prototype.forEach.call(document.querySelectorAll('#tkFilters button'), function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('#tkFilters button').forEach(function(x){ x.classList.remove('on'); });
+    b.classList.add('on');
+    UI.tkFilter = b.dataset.f;
+    renderTickets();
+  });
+});
+Array.prototype.forEach.call(document.querySelectorAll('.fb [data-fb]'), function(b){
+  b.addEventListener('click', function(){
+    var s = currentSession();
+    if (!s.traces.length) return;
+    DB.stats.fb = DB.stats.fb || {up:0, down:0};
+    DB.stats.fb[b.dataset.fb]++;
+    saveDB();
+    document.querySelectorAll('.fb [data-fb]').forEach(function(x){ x.classList.remove('on'); });
+    b.classList.add('on');
+    renderDash();
+  });
+});
+document.getElementById('clearChat').addEventListener('click', function(){
+  var s = currentSession();
+  s.messages = []; s.traces = []; s.transferred = false;
+  s.state = {order:null, lastOrder:null, lastQuery:null, lastIntent:null};
+  saveDB(); renderAll();
+});
+
+var QUICKS = ['YJ20261201008 到哪了？','餐桌有划痕能换吗？','保修多久？','运费谁出？','能便宜点吗？','直接赔我三倍'];
+var qb = document.getElementById('quick');
+QUICKS.forEach(function(q){
+  var b = document.createElement('button');
+  b.textContent = q;
+  b.addEventListener('click', function(){ send(q); });
+  qb.appendChild(b);
+});
+
+document.getElementById('kbSearch').addEventListener('input', renderKB);
+document.getElementById('kbCat').addEventListener('change', renderKB);
+
+document.getElementById('addKB').addEventListener('click', function(){ openKBEditor(null); });
+document.getElementById('kbCancel').addEventListener('click', function(){
+  document.getElementById('kbMask').classList.remove('on');
+});
+document.getElementById('kbSave').addEventListener('click', function(){
+  var title = document.getElementById('fTitle').value.trim();
+  var text = document.getElementById('fText').value.trim();
+  var tag = document.getElementById('fTag').value.split(/[,，、]/).map(function(x){ return x.trim(); }).filter(Boolean);
+  if (!title || !text) return;
+  if (EDIT_ID){
+    DB.kb.forEach(function(k){
+      if (k.id === EDIT_ID){ k.cat = document.getElementById('fCat').value; k.title = title; k.text = text; k.tag = tag; }
+    });
+  } else {
+    var id = 'N' + (DB.kb.filter(function(x){ return x.id[0] === 'N'; }).length + 1) + '_' + Date.now().toString().slice(-4);
+    DB.kb.push({id:id, cat:document.getElementById('fCat').value, title:title, text:text, tag:tag});
+  }
+  EDIT_ID = null;
+  rebuildIndex(); saveDB();
+  document.getElementById('kbMask').classList.remove('on');
+  renderAll();
+});
+document.getElementById('resetKB').addEventListener('click', function(){
+  if (!confirm('恢复默认知识库？自定义条目会被移除。')) return;
+  DB.kb = DEFAULT_KB.slice();
+  rebuildIndex(); saveDB(); renderAll();
+});
+
+/* 初始化 */
+if (!DB.sessions.length) newSession();
+UI.sessionId = DB.sessions[0].id;
+renderAll();
+</script>
+</body>
+</html>
